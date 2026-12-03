@@ -35,12 +35,12 @@ jobs:
       - name: Publicar primera compilación en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: inicio-v0.1.0
-          name: CambiaCosas · primera versión 0.1.0
+          tag_name: inicio-v0.1.1
+          name: CambiaCosas · versión 0.1.1
           prerelease: true
           body: |
-            Primera compilación de CambiaCosas.
-            Incluye interfaz, carga de imagen original, selección rectangular, referencia opcional y preparación/guardado de instrucciones.
-            La generación de imágenes todavía no está conectada.
-            No incluye actualizador.
+            Versión 0.1.1 de CambiaCosas.
+            Al pulsar Generar prepara y copia el prompt y los archivos de imagen al portapapeles de Windows, como el Cambiador.
+            Incluye foto original, zona marcada, recorte y referencia opcional.
+            No incluye actualizador ni motor propio de generación.
           files: dist/CambiaCosas.exe
