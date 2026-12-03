@@ -276,8 +276,8 @@ class CambiaCosasApp:
             full_prompt = prompt
             # Guardar el mensaje exactamente como hace Cambiador (UTF-8).
             prompt_file.write_text(full_prompt, encoding="utf-8")
+            if not prompt_file.is_file() or prompt_file.stat().st_size == 0:
                 raise OSError("No se creó mensaje.txt o quedó vacío.")
-        except Exception as exc:
             messagebox.showerror("No se pudo preparar el paquete", f"No se han podido guardar las imágenes y el prompt.\n\n{exc}")
             return
 
