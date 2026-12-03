@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
 
-APP_VERSION = "0.1.2"
+APP_VERSION = "0.1.3"
 BG = "#f3f4f6"
 CARD = "#ffffff"
 ACCENT = "#5b67d8"
@@ -197,23 +197,37 @@ class CambiaCosasApp:
     def build_prompt(self):
         object_name = self.object_entry.get().strip()
         if not object_name or object_name.startswith("Ej."):
-            object_name = "objeto indicado en la zona seleccionada"
+            object_name = "objeto o elemento señalado en la zona seleccionada"
         instruction = self.instruction.get("1.0", "end").strip()
         lines = [
-            "EDITAR LA FOTOGRAFÍA ORIGINAL.",
-            f"Objeto o elemento seleccionado: {object_name}.",
-            "Modificar únicamente la zona marcada en la imagen original.",
-            "Mantener sin cambios el resto de la fotografía: composición, perspectiva, fondo, personas u objetos ajenos a la selección.",
+            "INSTRUCCIÓN DIRECTA: EDITA AHORA LA FOTOGRAFÍA ADJUNTA Y DEVUELVE LA IMAGEN FINAL.",
+            "No redactes otro prompt, no describas los pasos y no respondas solo con texto. Realiza la edición solicitada.",
+            "",
+            "OBJETO O ELEMENTO",
+            object_name,
+            "",
+            "CAMBIO SOLICITADO",
+            instruction or "Realiza el cambio indicado para el objeto seleccionado.",
+            "",
+            "REGLAS DE EDICIÓN",
+            "1. La primera imagen, 01_foto_original.jpg, es la fotografía BASE. Edita esa imagen.",
+            "2. Modifica únicamente el objeto o la zona señalada en 02_original_zona_marcada.jpg.",
+            "3. 03_zona_seleccionada.jpg es un acercamiento de la zona; úsalo para identificar con precisión el elemento que hay que modificar.",
+            "4. Conserva todo lo que esté fuera de la zona seleccionada: personas, otros objetos, fondo, encuadre, perspectiva, iluminación y composición.",
+            "5. Integra el cambio de forma realista, respetando la escala, la perspectiva, las sombras, los reflejos y la iluminación de la fotografía original.",
+            "6. No copies el rectángulo, las marcas ni los bordes de selección en la imagen final.",
         ]
         if self.reference_path:
-            lines.append("Usar la fotografía de referencia cargada para guiar la apariencia del objeto sustituido; respetar sus características visibles.")
+            lines.append("7. 04_foto_referencia.jpg es una REFERENCIA VISUAL. Utilízala únicamente para guiar la apariencia del objeto o el cambio solicitado; no la uses como imagen base ni copies elementos ajenos al pedido.")
         else:
-            lines.append("No hay foto de referencia; seguir la descripción escrita por el usuario.")
-        if instruction:
-            lines.append("Instrucción adicional: " + instruction)
-        if self.selection:
-            lines.append(f"Rectángulo de selección en píxeles de la imagen original: {self.selection}.")
-        return "\n".join(lines)
+            lines.append("7. No se ha adjuntado una referencia visual. Sigue la descripción escrita y conserva la identidad del objeto original cuando la instrucción no indique sustituirlo.")
+        lines.extend([
+            "",
+            "RESULTADO",
+            "Devuelve una única fotografía editada, completa y de aspecto natural. No devuelvas un collage, una comparación, el recorte aislado ni una explicación.",
+            "Si no puedes acceder a alguno de los archivos adjuntos, dilo claramente y solicita que se adjunte; no finjas haberlo recibido.",
+        ])
+        return "\\n".join(lines)
 
     def generate_package(self):
         if self.original is None:
@@ -250,17 +264,8 @@ class CambiaCosasApp:
                 self.reference.save(ref_file, "JPEG", quality=96, subsampling=0)
                 files.append(ref_file)
 
-            full_prompt = (
-                prompt
-                + "\n\nARCHIVOS DEL PAQUETE:\n"
-                + "01_foto_original.jpg: fotografía original limpia; es la base de la edición.\n"
-                + "02_original_zona_marcada.jpg: misma fotografía con la zona objetivo señalada.\n"
-                + "03_zona_seleccionada.jpg: recorte exacto de la zona objetivo.\n"
-                + ("04_foto_referencia.jpg: referencia visual para el objeto.\n" if self.reference is not None else "")
-                + "Usa la foto original como imagen base. La marcada y el recorte solo identifican dónde editar; no los reproduzcas como resultado. "
-                + "Devuelve una imagen editada, no una explicación."
-            )
-            prompt_file.write_text(full_prompt, encoding="utf-8")
+            full_prompt = prompt
+            prompt_file.write_text(full_prompt.replace("\\n", "\\r\\n"), encoding="utf-8-sig")
         except Exception as exc:
             messagebox.showerror("No se pudo preparar el paquete", f"No se han podido guardar las imágenes y el prompt.\n\n{exc}")
             return
@@ -331,7 +336,7 @@ class CambiaCosasApp:
         if not path:
             return
         try:
-            with open(path, "w", encoding="utf-8") as f:
+            with open(path, "w", encoding="utf-8-sig", newline="\\r\\n") as f:
                 f.write(prompt)
                 f.write("\n\nFoto original: " + (self.original_path or "no cargada"))
                 f.write("\nFoto de referencia: " + (self.reference_path or "no cargada"))
