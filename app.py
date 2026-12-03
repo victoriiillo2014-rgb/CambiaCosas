@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
 
-APP_VERSION = "0.1.6"
+APP_VERSION = "0.1.7"
 BG = "#f3f4f6"
 CARD = "#ffffff"
 ACCENT = "#5b67d8"
@@ -31,6 +31,12 @@ class CambiaCosasApp:
 
         tk.Label(root, text="CambiaCosas", font=("Segoe UI", 22, "bold"),
                  bg=BG, fg="#202333").pack(anchor="w", padx=24, pady=(18, 2))
+        tk.Button(root, text="–", command=root.iconify, relief="flat",
+                  bg="#e5e7eb", fg="#25283a", font=("Segoe UI", 15, "bold"),
+                  width=3, pady=1, cursor="hand2").place(relx=1.0, x=-24, y=18, anchor="ne")
+        tk.Button(root, text="Restablecer", command=self.reset_form, relief="flat",
+                  bg="#eceef7", fg="#353b76", padx=12, pady=6,
+                  cursor="hand2").place(relx=1.0, x=-72, y=20, anchor="ne")
         tk.Label(root, text="Cambia un objeto o una zona. Mantén intacto el resto de la fotografía.",
                  font=("Segoe UI", 10), bg=BG, fg="#626779").pack(anchor="w", padx=26, pady=(0, 14))
 
@@ -97,6 +103,30 @@ class CambiaCosasApp:
         tk.Label(right, text="Generar prepara y copia las fotos y el prompt para pegarlos en la IA.",
                  bg=CARD, fg="#9a9daa", font=("Segoe UI", 8), wraplength=290,
                  justify="left").pack(anchor="w", padx=16, pady=(16, 12))
+
+    def reset_form(self):
+        """Limpia la sesión actual sin borrar archivos ni la carpeta Modelos."""
+        self.original = None
+        self.reference = None
+        self.original_path = ""
+        self.reference_path = ""
+        self.tk_original = None
+        self.tk_reference = None
+        self.scale = 1.0
+        self.offset = (0, 0)
+        self.start = None
+        self.rect = None
+        self.selection = None
+
+        self.canvas.delete("all")
+        self.selection_label.config(text="Zona: todavía no seleccionada")
+        self.object_entry.delete(0, "end")
+        self.object_entry.insert(0, "Ej. coche, lámpara, perro…")
+        self.instruction.delete("1.0", "end")
+        self.instruction.insert("1.0", self.instruction_placeholder)
+        self.instruction.config(fg="#9a9daa")
+        self.ref_preview.config(image="", text="Sin foto de referencia", height=7)
+        self.root.update_idletasks()
 
     def clear_placeholder(self, _event=None):
         if self.object_entry.get().startswith("Ej."):
