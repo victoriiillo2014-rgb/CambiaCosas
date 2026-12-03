@@ -35,13 +35,13 @@ jobs:
       - name: Publicar versión corregida en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: inicio-v0.1.4
-          name: CambiaCosas · versión 0.1.4
+          tag_name: inicio-v0.1.5
+          name: CambiaCosas · versión 0.1.5
           prerelease: true
           body: |
-            Versión 0.1.4 de CambiaCosas.
+            Versión 0.1.5 de CambiaCosas.
             Al pulsar Generar prepara y copia el prompt y los archivos de imagen al portapapeles de Windows, como el Cambiador.
             Incluye foto original, zona marcada, recorte y referencia opcional.
-            Corregida la creación del archivo mensaje.txt: se guarda dentro de cada paquete, se comprueba que exista y no esté vacío. Se mantiene la copia de imágenes y texto al portapapeles.
+            Corregida la creación del archivo mensaje.txt: se guarda dentro de Modelos junto al ejecutable, siguiendo la estructura de Cambiador. Se comprueba que exista y no esté vacío. Se corrigió también la terminación de la lista de archivos CF_HDROP para que Windows reciba correctamente las imágenes y el TXT.
             No incluye actualizador ni motor propio de generación.
           files: dist/CambiaCosas.exe
