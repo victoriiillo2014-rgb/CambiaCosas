@@ -255,7 +255,7 @@ class CambiaCosasApp:
             "Devuelve una única fotografía editada, completa y natural. No devuelvas un collage, comparación, recorte aislado ni explicación.",
             "Si no puedes acceder a alguno de los archivos adjuntos, dilo claramente y solicita que se adjunte; no finjas haberlo recibido.",
         ])
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     def generate_package(self):
         if self.original is None:
