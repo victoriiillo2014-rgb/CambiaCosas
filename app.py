@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
 
-APP_VERSION = "0.1.1"
+APP_VERSION = "0.1.2"
 BG = "#f3f4f6"
 CARD = "#ffffff"
 ACCENT = "#5b67d8"
