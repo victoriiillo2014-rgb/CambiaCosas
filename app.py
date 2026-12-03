@@ -31,9 +31,6 @@ class CambiaCosasApp:
 
         tk.Label(root, text="CambiaCosas", font=("Segoe UI", 22, "bold"),
                  bg=BG, fg="#202333").pack(anchor="w", padx=24, pady=(18, 2))
-        tk.Button(root, text="–", command=root.iconify, relief="flat",
-                  bg="#e5e7eb", fg="#25283a", font=("Segoe UI", 15, "bold"),
-                  width=3, pady=1, cursor="hand2").place(relx=1.0, x=-24, y=18, anchor="ne")
         tk.Button(root, text="Restablecer", command=self.reset_form, relief="flat",
                   bg="#eceef7", fg="#353b76", padx=12, pady=6,
                   cursor="hand2").place(relx=1.0, x=-72, y=20, anchor="ne")
