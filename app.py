@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
 
-APP_VERSION = "0.1.5"
+APP_VERSION = "0.1.6"
 BG = "#f3f4f6"
 CARD = "#ffffff"
 ACCENT = "#5b67d8"
@@ -73,12 +73,16 @@ class CambiaCosasApp:
         tk.Button(right, text="Quitar referencia", command=self.remove_reference,
                   relief="flat", bg=CARD, fg="#777b89").pack(fill="x", padx=16)
 
-        tk.Label(right, text="4 · Instrucción", bg=CARD, fg="#25283a",
+        tk.Label(right, text="4 · ¿Qué cambio quieres?", bg=CARD, fg="#25283a",
                  font=("Segoe UI", 11, "bold")).pack(anchor="w", padx=16, pady=(18, 6))
+        self.instruction_placeholder = "Sin referencia: describe el cambio. Ej. cambia el color a rojo, conviértelo en madera…"
         self.instruction = tk.Text(right, height=5, wrap="word", font=("Segoe UI", 10),
                                    relief="solid", bd=1)
         self.instruction.pack(fill="x", padx=16)
-        self.instruction.insert("1.0", "Sustituye el objeto seleccionado por el de referencia, conservando el encuadre y la iluminación.")
+        self.instruction.insert("1.0", self.instruction_placeholder)
+        self.instruction.config(fg="#9a9daa")
+        self.instruction.bind("<FocusIn>", self.clear_instruction_placeholder)
+        self.instruction.bind("<FocusOut>", self.restore_instruction_placeholder)
 
         self.selection_label = tk.Label(right, text="Zona: todavía no seleccionada", bg=CARD,
                                         fg="#777b89", font=("Segoe UI", 9), wraplength=290)
@@ -97,6 +101,20 @@ class CambiaCosasApp:
     def clear_placeholder(self, _event=None):
         if self.object_entry.get().startswith("Ej."):
             self.object_entry.delete(0, "end")
+
+    def clear_instruction_placeholder(self, _event=None):
+        if self.instruction.get("1.0", "end").strip() == self.instruction_placeholder:
+            self.instruction.delete("1.0", "end")
+            self.instruction.config(fg="#25283a")
+
+    def restore_instruction_placeholder(self, _event=None):
+        if not self.instruction.get("1.0", "end").strip():
+            self.instruction.insert("1.0", self.instruction_placeholder)
+            self.instruction.config(fg="#9a9daa")
+
+    def get_instruction(self):
+        value = self.instruction.get("1.0", "end").strip()
+        return "" if value == self.instruction_placeholder else value
 
     def open_original(self):
         path = filedialog.askopenfilename(title="Seleccionar fotografía original",
@@ -198,36 +216,46 @@ class CambiaCosasApp:
         object_name = self.object_entry.get().strip()
         if not object_name or object_name.startswith("Ej."):
             object_name = "objeto o elemento señalado en la zona seleccionada"
-        instruction = self.instruction.get("1.0", "end").strip()
+        instruction = self.get_instruction()
+
+        if self.reference_path:
+            change_text = instruction or (
+                "Sustituye el objeto seleccionado por el objeto de la foto de referencia. "
+                "Adapta su tamaño, posición y orientación a la fotografía original."
+            )
+        else:
+            change_text = instruction or "Describe el cambio solicitado para el objeto seleccionado."
+
         lines = [
-            "INSTRUCCIÓN DIRECTA: EDITA AHORA LA FOTOGRAFÍA ADJUNTA Y DEVUELVE LA IMAGEN FINAL.",
-            "No redactes otro prompt, no describas los pasos y no respondas solo con texto. Realiza la edición solicitada.",
+            "INSTRUCCIÓN DIRECTA: EDITA LA FOTOGRAFÍA BASE Y DEVUELVE LA IMAGEN FINAL.",
+            "No redactes otro prompt, no expliques los pasos y no respondas solo con texto. Realiza la edición solicitada.",
             "",
-            "OBJETO O ELEMENTO",
+            "OBJETO QUE DEBE MODIFICARSE",
             object_name,
             "",
-            "CAMBIO SOLICITADO",
-            instruction or "Realiza el cambio indicado para el objeto seleccionado.",
+            "CAMBIO QUE DEBES REALIZAR",
+            change_text,
             "",
             "REGLAS DE EDICIÓN",
-            "1. La primera imagen, 01_foto_original.jpg, es la fotografía BASE. Edita esa imagen.",
-            "2. Modifica únicamente el objeto o la zona señalada en 02_original_zona_marcada.jpg.",
-            "3. 03_zona_seleccionada.jpg es un acercamiento de la zona; úsalo para identificar con precisión el elemento que hay que modificar.",
-            "4. Conserva todo lo que esté fuera de la zona seleccionada: personas, otros objetos, fondo, encuadre, perspectiva, iluminación y composición.",
-            "5. Integra el cambio de forma realista, respetando la escala, la perspectiva, las sombras, los reflejos y la iluminación de la fotografía original.",
-            "6. No copies el rectángulo, las marcas ni los bordes de selección en la imagen final.",
+            "1. 01_foto_original.jpg es la fotografía BASE. Edita esa imagen, no la referencia.",
+            "2. La zona indicada en 02_original_zona_marcada.jpg señala qué objeto o área debe cambiarse.",
+            "3. 03_zona_seleccionada.jpg es un acercamiento que ayuda a identificar los detalles del objeto.",
+            "4. Modifica únicamente el objeto o la zona seleccionada. No cambies elementos ajenos a la petición.",
+            "5. Conserva el resto de la fotografía: personas, objetos, fondo, encuadre, perspectiva, iluminación y composición.",
+            "6. Integra el resultado de forma realista, respetando escala, perspectiva, sombras, reflejos y luz.",
+            "7. No reproduzcas el rectángulo, las marcas ni los bordes de selección en la imagen final.",
         ]
         if self.reference_path:
-            lines.append("7. 04_foto_referencia.jpg es una REFERENCIA VISUAL. Utilízala únicamente para guiar la apariencia del objeto o el cambio solicitado; no la uses como imagen base ni copies elementos ajenos al pedido.")
+            lines.append("8. 04_foto_referencia.jpg es una REFERENCIA VISUAL. Úsala para guiar la apariencia del objeto o el cambio solicitado; no la uses como imagen base ni copies elementos ajenos al pedido.")
         else:
-            lines.append("7. No se ha adjuntado una referencia visual. Sigue la descripción escrita y conserva la identidad del objeto original cuando la instrucción no indique sustituirlo.")
+            lines.append("8. No hay foto de referencia. Basa la edición exclusivamente en la descripción escrita y en la fotografía original. Si se pide sustituir el objeto, crea el sustituto descrito; si se pide modificarlo, conserva su identidad y cambia solo lo indicado.")
         lines.extend([
             "",
             "RESULTADO",
-            "Devuelve una única fotografía editada, completa y de aspecto natural. No devuelvas un collage, una comparación, el recorte aislado ni una explicación.",
+            "Devuelve una única fotografía editada, completa y natural. No devuelvas un collage, comparación, recorte aislado ni explicación.",
             "Si no puedes acceder a alguno de los archivos adjuntos, dilo claramente y solicita que se adjunte; no finjas haberlo recibido.",
         ])
-        return "\n".join(lines)
+        return "\\n".join(lines)
 
     def generate_package(self):
         if self.original is None:
@@ -235,6 +263,14 @@ class CambiaCosasApp:
             return
         if not self.selection:
             messagebox.showwarning("Falta seleccionar la zona", "Marca con el ratón el área que quieres cambiar.")
+            return
+
+        if not self.reference_path and not self.get_instruction():
+            messagebox.showwarning(
+                "Describe el cambio",
+                "Como no has añadido una foto de referencia, escribe qué quieres hacerle al objeto."
+            )
+            self.instruction.focus_set()
             return
 
         prompt = self.build_prompt()
@@ -341,6 +377,13 @@ class CambiaCosasApp:
         )
 
     def save_prompt(self, prompt=None):
+        if prompt is None and not self.reference_path and not self.get_instruction():
+            messagebox.showwarning(
+                "Describe el cambio",
+                "Como no has añadido una foto de referencia, escribe qué quieres hacerle al objeto."
+            )
+            self.instruction.focus_set()
+            return
         prompt = prompt or self.build_prompt()
         path = filedialog.asksaveasfilename(title="Guardar instrucción",
             defaultextension=".txt", filetypes=[("Archivo de texto", "*.txt")],
