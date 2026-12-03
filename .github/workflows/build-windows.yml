@@ -32,15 +32,16 @@ jobs:
           name: CambiaCosas-exe
           path: dist/CambiaCosas.exe
           if-no-files-found: error
-      - name: Publicar primera compilación en Releases
+      - name: Publicar versión corregida en Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: inicio-v0.1.1
-          name: CambiaCosas · versión 0.1.1
+          tag_name: inicio-v0.1.2
+          name: CambiaCosas · versión 0.1.2
           prerelease: true
           body: |
-            Versión 0.1.1 de CambiaCosas.
+            Versión 0.1.2 de CambiaCosas.
             Al pulsar Generar prepara y copia el prompt y los archivos de imagen al portapapeles de Windows, como el Cambiador.
             Incluye foto original, zona marcada, recorte y referencia opcional.
+            Corregido el formato de archivos del portapapeles de Windows.
             No incluye actualizador ni motor propio de generación.
           files: dist/CambiaCosas.exe
