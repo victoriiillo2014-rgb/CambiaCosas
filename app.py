@@ -265,7 +265,7 @@ class CambiaCosasApp:
                 files.append(ref_file)
 
             full_prompt = prompt
-            prompt_file.write_text(full_prompt.replace("\n", "\r\n"), encoding="utf-8-sig")
+            with open(prompt_file, "w", encoding="utf-8-sig", newline="") as prompt_handle:\n                prompt_handle.write(full_prompt.replace("\n", "\r\n"))
         except Exception as exc:
             messagebox.showerror("No se pudo preparar el paquete", f"No se han podido guardar las imágenes y el prompt.\n\n{exc}")
             return
