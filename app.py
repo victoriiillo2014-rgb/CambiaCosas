@@ -273,7 +273,7 @@ class CambiaCosasApp:
                 import ctypes
                 from ctypes import wintypes
 
-                file_data = ("\\0".join(str(p.resolve()) for p in [*files, prompt_file]) + "\\0\\0").encode("utf-16le")
+                file_data = ("\0".join(str(p.resolve()) for p in [*files, prompt_file]) + "\\0\\0").encode("utf-16le")
 
                 class DROPFILES(ctypes.Structure):
                     _fields_ = [("pFiles", wintypes.DWORD), ("pt_x", wintypes.LONG), ("pt_y", wintypes.LONG),
@@ -295,7 +295,7 @@ class CambiaCosasApp:
                 ctypes.memmove(ptr + ctypes.sizeof(drop), file_data, len(file_data))
                 kernel32.GlobalUnlock(hdrop)
 
-                text_data = (full_prompt + "\\0").encode("utf-16le")
+                text_data = (full_prompt + "\0").encode("utf-16le")
                 htext = kernel32.GlobalAlloc(0x0002, len(text_data))
                 tptr = kernel32.GlobalLock(htext)
                 ctypes.memmove(tptr, text_data, len(text_data))
