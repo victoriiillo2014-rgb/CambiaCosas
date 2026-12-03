@@ -274,11 +274,8 @@ class CambiaCosasApp:
                 files.append(ref_file)
 
             full_prompt = prompt
-            # Guardar el TXT de forma explícita, como el mensaje de Cambiador.
-            # newline="" evita que Windows vuelva a traducir los CRLF.
-            with open(prompt_file, "w", encoding="utf-8-sig", newline="") as prompt_handle:
-                prompt_handle.write(full_prompt.replace("\n", "\r\n"))
-            if not prompt_file.is_file() or prompt_file.stat().st_size == 0:
+            # Guardar el mensaje exactamente como hace Cambiador (UTF-8).
+            prompt_file.write_text(full_prompt, encoding="utf-8")
                 raise OSError("No se creó mensaje.txt o quedó vacío.")
         except Exception as exc:
             messagebox.showerror("No se pudo preparar el paquete", f"No se han podido guardar las imágenes y el prompt.\n\n{exc}")
@@ -292,7 +289,7 @@ class CambiaCosasApp:
                 import ctypes
                 from ctypes import wintypes
 
-                file_data = ("\0".join(str(p.resolve()) for p in [*files, prompt_file]) + "\\0\\0").encode("utf-16le")
+                file_data = ("\0".join(str(p.resolve()) for p in [*files, prompt_file]) + "\0\0").encode("utf-16le")
 
                 class DROPFILES(ctypes.Structure):
                     _fields_ = [("pFiles", wintypes.DWORD), ("pt_x", wintypes.LONG), ("pt_y", wintypes.LONG),
