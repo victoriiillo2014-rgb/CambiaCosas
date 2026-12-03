@@ -1,9 +1,11 @@
 import os
+from pathlib import Path
+from datetime import datetime
 import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
 
-APP_VERSION = "0.1.0"
+APP_VERSION = "0.1.1"
 BG = "#f3f4f6"
 CARD = "#ffffff"
 ACCENT = "#5b67d8"
@@ -83,12 +85,12 @@ class CambiaCosasApp:
         self.selection_label.pack(anchor="w", padx=16, pady=(12, 4))
         tk.Button(right, text="Borrar selección", command=self.clear_selection,
                   relief="flat", bg=CARD, fg="#777b89").pack(anchor="w", padx=16)
-        tk.Button(right, text="Preparar instrucción", command=self.prepare_prompt,
+        tk.Button(right, text="Generar", command=self.generate_package,
                   relief="flat", bg=ACCENT, fg="white", font=("Segoe UI", 10, "bold"),
                   padx=12, pady=10).pack(fill="x", padx=16, pady=(18, 8))
-        tk.Button(right, text="Guardar instrucción…", command=self.save_prompt,
+        tk.Button(right, text="Guardar solo el prompt…", command=self.save_prompt,
                   relief="flat", bg="#eceef7", fg="#353b76", padx=12, pady=8).pack(fill="x", padx=16)
-        tk.Label(right, text="Prototipo inicial · Generación de imagen aún no conectada",
+        tk.Label(right, text="Generar prepara y copia las fotos y el prompt para pegarlos en la IA.",
                  bg=CARD, fg="#9a9daa", font=("Segoe UI", 8), wraplength=290,
                  justify="left").pack(anchor="w", padx=16, pady=(16, 12))
 
@@ -213,23 +215,113 @@ class CambiaCosasApp:
             lines.append(f"Rectángulo de selección en píxeles de la imagen original: {self.selection}.")
         return "\n".join(lines)
 
-    def prepare_prompt(self):
+    def generate_package(self):
         if self.original is None:
             messagebox.showwarning("Falta la fotografía", "Primero abre la fotografía original.")
             return
         if not self.selection:
             messagebox.showwarning("Falta seleccionar la zona", "Marca con el ratón el área que quieres cambiar.")
             return
+
         prompt = self.build_prompt()
-        win = tk.Toplevel(self.root)
-        win.title("Instrucción preparada")
-        win.geometry("620x420")
-        txt = tk.Text(win, wrap="word", font=("Segoe UI", 10))
-        txt.pack(fill="both", expand=True, padx=12, pady=12)
-        txt.insert("1.0", prompt)
-        txt.configure(state="disabled")
-        tk.Button(win, text="Guardar como TXT…", command=lambda: self.save_prompt(prompt),
-                  bg=ACCENT, fg="white", relief="flat", padx=12, pady=8).pack(pady=(0, 12))
+        x1, y1, x2, y2 = self.selection
+        crop = self.original.crop((x1, y1, x2, y2))
+
+        base_dir = Path.home() / "Documents" / "CambiaCosas" / "Paquetes"
+        try:
+            base_dir.mkdir(parents=True, exist_ok=True)
+            package_dir = base_dir / datetime.now().strftime("Generacion_%Y%m%d_%H%M%S")
+            package_dir.mkdir()
+            original_file = package_dir / "01_foto_original.jpg"
+            marked_file = package_dir / "02_original_zona_marcada.jpg"
+            crop_file = package_dir / "03_zona_seleccionada.jpg"
+            prompt_file = package_dir / "mensaje.txt"
+
+            self.original.save(original_file, "JPEG", quality=96, subsampling=0)
+            marked = self.original.copy()
+            from PIL import ImageDraw
+            draw = ImageDraw.Draw(marked)
+            draw.rectangle((x1, y1, x2, y2), outline=(255, 190, 20), width=max(4, min(self.original.size) // 250))
+            marked.save(marked_file, "JPEG", quality=96, subsampling=0)
+            crop.save(crop_file, "JPEG", quality=96, subsampling=0)
+            files = [original_file, marked_file, crop_file]
+            if self.reference is not None:
+                ref_file = package_dir / "04_foto_referencia.jpg"
+                self.reference.save(ref_file, "JPEG", quality=96, subsampling=0)
+                files.append(ref_file)
+
+            full_prompt = (
+                prompt
+                + "\\n\\nARCHIVOS DEL PAQUETE:\\n"
+                + "01_foto_original.jpg: fotografía original limpia; es la base de la edición.\\n"
+                + "02_original_zona_marcada.jpg: misma fotografía con la zona objetivo señalada.\\n"
+                + "03_zona_seleccionada.jpg: recorte exacto de la zona objetivo.\\n"
+                + ("04_foto_referencia.jpg: referencia visual para el objeto.\\n" if self.reference is not None else "")
+                + "Usa la foto original como imagen base. La marcada y el recorte solo identifican dónde editar; no los reproduzcas como resultado. "
+                + "Devuelve una imagen editada, no una explicación."
+            )
+            prompt_file.write_text(full_prompt, encoding="utf-8")
+        except Exception as exc:
+            messagebox.showerror("No se pudo preparar el paquete", f"No se han podido guardar las imágenes y el prompt.\\n\\n{exc}")
+            return
+
+        try:
+            self.root.clipboard_clear()
+            self.root.clipboard_append(full_prompt)
+            self.root.update()
+            if os.name == "nt":
+                import ctypes
+                from ctypes import wintypes
+
+                file_data = ("\\0".join(str(p.resolve()) for p in [*files, prompt_file]) + "\\0\\0").encode("utf-16le")
+
+                class DROPFILES(ctypes.Structure):
+                    _fields_ = [("pFiles", wintypes.DWORD), ("pt_x", wintypes.LONG), ("pt_y", wintypes.LONG),
+                                ("fNC", wintypes.BOOL), ("fWide", wintypes.BOOL)]
+
+                drop = DROPFILES(ctypes.sizeof(DROPFILES), 0, 0, False, True)
+                user32, kernel32 = ctypes.windll.user32, ctypes.windll.kernel32
+                kernel32.GlobalAlloc.restype = wintypes.HGLOBAL
+                kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+                kernel32.GlobalLock.restype = ctypes.c_void_p
+                kernel32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+                kernel32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+                user32.SetClipboardData.restype = wintypes.HANDLE
+                user32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+
+                hdrop = kernel32.GlobalAlloc(0x0002, ctypes.sizeof(drop) + len(file_data))
+                ptr = kernel32.GlobalLock(hdrop)
+                ctypes.memmove(ptr, ctypes.byref(drop), ctypes.sizeof(drop))
+                ctypes.memmove(ptr + ctypes.sizeof(drop), file_data, len(file_data))
+                kernel32.GlobalUnlock(hdrop)
+
+                text_data = (full_prompt + "\\0").encode("utf-16le")
+                htext = kernel32.GlobalAlloc(0x0002, len(text_data))
+                tptr = kernel32.GlobalLock(htext)
+                ctypes.memmove(tptr, text_data, len(text_data))
+                kernel32.GlobalUnlock(htext)
+
+                if not user32.OpenClipboard(None):
+                    raise OSError("Windows no ha permitido abrir el portapapeles.")
+                try:
+                    user32.EmptyClipboard()
+                    if not user32.SetClipboardData(15, hdrop):
+                        raise OSError("No se pudieron copiar los archivos al portapapeles.")
+                    if not user32.SetClipboardData(13, htext):
+                        raise OSError("No se pudo copiar el prompt al portapapeles.")
+                finally:
+                    user32.CloseClipboard()
+        except Exception as exc:
+            messagebox.showerror("Error al copiar", f"El paquete está guardado en:\\n{package_dir}\\n\\nPero no se pudo copiar todo al portapapeles:\\n{exc}")
+            return
+
+        messagebox.showinfo(
+            "¡Generación preparada!",
+            "Se ha copiado el prompt y se han preparado los archivos en el portapapeles.\\n\\n"
+            "Pega (Ctrl+V) en el chat de la IA. Comprueba que las fotos aparecen como adjuntos. "
+            "Si el chat solo pega el texto, adjunta las imágenes de esta carpeta y vuelve a pegar el prompt.\\n\\n"
+            f"Paquete guardado en:\\n{package_dir}"
+        )
 
     def save_prompt(self, prompt=None):
         prompt = prompt or self.build_prompt()
