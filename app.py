@@ -227,7 +227,7 @@ class CambiaCosasApp:
             "Devuelve una única fotografía editada, completa y de aspecto natural. No devuelvas un collage, una comparación, el recorte aislado ni una explicación.",
             "Si no puedes acceder a alguno de los archivos adjuntos, dilo claramente y solicita que se adjunte; no finjas haberlo recibido.",
         ])
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     def generate_package(self):
         if self.original is None:
@@ -265,7 +265,7 @@ class CambiaCosasApp:
                 files.append(ref_file)
 
             full_prompt = prompt
-            prompt_file.write_text(full_prompt.replace("\\n", "\\r\\n"), encoding="utf-8-sig")
+            prompt_file.write_text(full_prompt.replace("\n", "\r\n"), encoding="utf-8-sig")
         except Exception as exc:
             messagebox.showerror("No se pudo preparar el paquete", f"No se han podido guardar las imágenes y el prompt.\n\n{exc}")
             return
@@ -336,7 +336,7 @@ class CambiaCosasApp:
         if not path:
             return
         try:
-            with open(path, "w", encoding="utf-8-sig", newline="\\r\\n") as f:
+            with open(path, "w", encoding="utf-8-sig", newline="\r\n") as f:
                 f.write(prompt)
                 f.write("\n\nFoto original: " + (self.original_path or "no cargada"))
                 f.write("\nFoto de referencia: " + (self.reference_path or "no cargada"))
