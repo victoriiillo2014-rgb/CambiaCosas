@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
 
-APP_VERSION = "0.1.3"
+APP_VERSION = "0.1.4"
 BG = "#f3f4f6"
 CARD = "#ffffff"
 ACCENT = "#5b67d8"
@@ -265,7 +265,12 @@ class CambiaCosasApp:
                 files.append(ref_file)
 
             full_prompt = prompt
-            with open(prompt_file, "w", encoding="utf-8-sig", newline="") as prompt_handle:\n                prompt_handle.write(full_prompt.replace("\n", "\r\n"))
+            # Guardar el TXT de forma explícita, como el mensaje de Cambiador.
+            # newline="" evita que Windows vuelva a traducir los CRLF.
+            with open(prompt_file, "w", encoding="utf-8-sig", newline="") as prompt_handle:
+                prompt_handle.write(full_prompt.replace("\n", "\r\n"))
+            if not prompt_file.is_file() or prompt_file.stat().st_size == 0:
+                raise OSError("No se creó mensaje.txt o quedó vacío.")
         except Exception as exc:
             messagebox.showerror("No se pudo preparar el paquete", f"No se han podido guardar las imágenes y el prompt.\n\n{exc}")
             return
