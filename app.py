@@ -252,17 +252,17 @@ class CambiaCosasApp:
 
             full_prompt = (
                 prompt
-                + "\\n\\nARCHIVOS DEL PAQUETE:\\n"
-                + "01_foto_original.jpg: fotografía original limpia; es la base de la edición.\\n"
-                + "02_original_zona_marcada.jpg: misma fotografía con la zona objetivo señalada.\\n"
-                + "03_zona_seleccionada.jpg: recorte exacto de la zona objetivo.\\n"
-                + ("04_foto_referencia.jpg: referencia visual para el objeto.\\n" if self.reference is not None else "")
+                + "\n\nARCHIVOS DEL PAQUETE:\n"
+                + "01_foto_original.jpg: fotografía original limpia; es la base de la edición.\n"
+                + "02_original_zona_marcada.jpg: misma fotografía con la zona objetivo señalada.\n"
+                + "03_zona_seleccionada.jpg: recorte exacto de la zona objetivo.\n"
+                + ("04_foto_referencia.jpg: referencia visual para el objeto.\n" if self.reference is not None else "")
                 + "Usa la foto original como imagen base. La marcada y el recorte solo identifican dónde editar; no los reproduzcas como resultado. "
                 + "Devuelve una imagen editada, no una explicación."
             )
             prompt_file.write_text(full_prompt, encoding="utf-8")
         except Exception as exc:
-            messagebox.showerror("No se pudo preparar el paquete", f"No se han podido guardar las imágenes y el prompt.\\n\\n{exc}")
+            messagebox.showerror("No se pudo preparar el paquete", f"No se han podido guardar las imágenes y el prompt.\n\n{exc}")
             return
 
         try:
@@ -312,15 +312,15 @@ class CambiaCosasApp:
                 finally:
                     user32.CloseClipboard()
         except Exception as exc:
-            messagebox.showerror("Error al copiar", f"El paquete está guardado en:\\n{package_dir}\\n\\nPero no se pudo copiar todo al portapapeles:\\n{exc}")
+            messagebox.showerror("Error al copiar", f"El paquete está guardado en:\n{package_dir}\n\nPero no se pudo copiar todo al portapapeles:\n{exc}")
             return
 
         messagebox.showinfo(
             "¡Generación preparada!",
-            "Se ha copiado el prompt y se han preparado los archivos en el portapapeles.\\n\\n"
+            "Se ha copiado el prompt y se han preparado los archivos en el portapapeles.\n\n"
             "Pega (Ctrl+V) en el chat de la IA. Comprueba que las fotos aparecen como adjuntos. "
-            "Si el chat solo pega el texto, adjunta las imágenes de esta carpeta y vuelve a pegar el prompt.\\n\\n"
-            f"Paquete guardado en:\\n{package_dir}"
+            "Si el chat solo pega el texto, adjunta las imágenes de esta carpeta y vuelve a pegar el prompt.\n\n"
+            f"Paquete guardado en:\n{package_dir}"
         )
 
     def save_prompt(self, prompt=None):
