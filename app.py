@@ -16,6 +16,11 @@ class CambiaCosasApp:
         root.title(f"CambiaCosas · {APP_VERSION}")
         root.geometry("1120x760")
         root.minsize(900, 650)
+        # Iniciar maximizada, conservando los controles nativos de Windows.
+        try:
+            root.state("zoomed")
+        except tk.TclError:
+            pass
         root.configure(bg=BG)
         self.original = None
         self.reference = None
