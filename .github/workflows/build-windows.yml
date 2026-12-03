@@ -1,0 +1,46 @@
+name: Crear ejecutable de CambiaCosas
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "app.py"
+      - "requirements.txt"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: python -m pip install -r requirements.txt
+      - name: Comprobar sintaxis
+        run: python -m py_compile app.py
+      - name: Crear CambiaCosas.exe
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name CambiaCosas app.py
+      - name: Publicar ejecutable como artefacto
+        uses: actions/upload-artifact@v4
+        with:
+          name: CambiaCosas-exe
+          path: dist/CambiaCosas.exe
+          if-no-files-found: error
+      - name: Publicar primera compilación en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: inicio-v0.1.0
+          name: CambiaCosas · primera versión 0.1.0
+          prerelease: true
+          body: |
+            Primera compilación de CambiaCosas.
+            Incluye interfaz, carga de imagen original, selección rectangular, referencia opcional y preparación/guardado de instrucciones.
+            La generación de imágenes todavía no está conectada.
+            No incluye actualizador.
+          files: dist/CambiaCosas.exe
