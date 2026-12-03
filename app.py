@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox
 from PIL import Image, ImageTk
 
-APP_VERSION = "0.1.4"
+APP_VERSION = "0.1.5"
 BG = "#f3f4f6"
 CARD = "#ffffff"
 ACCENT = "#5b67d8"
@@ -241,11 +241,20 @@ class CambiaCosasApp:
         x1, y1, x2, y2 = self.selection
         crop = self.original.crop((x1, y1, x2, y2))
 
-        base_dir = Path.home() / "Documents" / "CambiaCosas" / "Paquetes"
+        # Igual que Cambiador: crear Modelos junto al EXE (o junto a app.py
+        # en modo desarrollo), y cada generación dentro de una carpeta propia.
+        import sys
+        app_dir = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+        base_dir = app_dir / "Modelos"
         try:
             base_dir.mkdir(parents=True, exist_ok=True)
-            package_dir = base_dir / datetime.now().strftime("Generacion_%Y%m%d_%H%M%S")
-            package_dir.mkdir()
+            stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+            package_dir = base_dir / stamp
+            counter = 2
+            while package_dir.exists():
+                package_dir = base_dir / f"{stamp}_{counter}"
+                counter += 1
+            package_dir.mkdir(parents=True, exist_ok=False)
             original_file = package_dir / "01_foto_original.jpg"
             marked_file = package_dir / "02_original_zona_marcada.jpg"
             crop_file = package_dir / "03_zona_seleccionada.jpg"
